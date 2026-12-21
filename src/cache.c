@@ -85,36 +85,68 @@ static int choose(Cache* cache)
     }
 }
 
+static void write_allocated(Cache* cache, CacheLine* cache_line)
+{
+    if (cache->write_policy == WRITE_THROUGH) {
+        cache->lower_level_writes++;
+    } else {
+        cache_line->dirty = 1;
+    }
+}
+
 void cache_access(Cache* cache, int byte_address, int is_write)
 {
     int mem_line = byte_address / CACHE_LINE_BYTES;
-    int cache_slot = cache_find_line(cache, mem_line);
+    int cache_idx = cache_find_line(cache, mem_line);
 
-    if (cache_slot != -1) {
+    if (cache_idx != -1) {
         cache->hits++;
-        cache->lines[cache_slot].last_used_at = cache->clock;
+        CacheLine* cache_line = &cache->lines[cache_idx];
+        cache_line->last_used_at = cache->clock;
+
+        if (is_write) {
+            write_allocated(cache, cache_line);
+        }
+
+    } else if (is_write && cache->allocation_policy == NO_WRITE_ALLOCATE) {
+        cache->misses++;
+        cache->lower_level_writes++;
 
     } else {
         cache->misses++;
-        cache_slot = choose(cache);
-        if (cache->lines[cache_slot].valid) {
+
+        cache_idx = choose(cache);
+        CacheLine* cache_line = &cache->lines[cache_idx];
+
+        if (cache_line->valid) {
             cache->evictions++;
-            // TODO: if dirty, write evicted line?
+            if (cache_line->dirty) {
+                cache->write_backs++;
+                cache->lower_level_writes++;
+            }
         }
-        // TODO: load new line?
-        cache->lines[cache_slot].valid = 1;
-        cache->lines[cache_slot].line_number = mem_line;
-        cache->lines[cache_slot].inserted_at = cache->clock;
-        cache->lines[cache_slot].last_used_at = cache->clock;
-        cache->lines[cache_slot].dirty = 0;
+        cache_line->valid = 1;
+        cache_line->line_number = mem_line;
+        cache_line->inserted_at = cache->clock;
+        cache_line->last_used_at = cache->clock;
+        cache_line->dirty = 0;
+
+        if (is_write) {
+            // implies write-allocate or would have caught on the elif
+            write_allocated(cache, cache_line);
+        }
     }
 
-    (void)is_write;
     cache->clock++;
 }
 
 void cache_flush(Cache* cache)
 {
-    /* TODO */
-    (void)cache;
+    for (short i = 0; i < cache->capacity; i++) {
+        if (cache->lines[i].valid && cache->lines[i].dirty) {
+            cache->write_backs++;
+            cache->lower_level_writes++;
+            cache->lines[i].dirty = 0;
+        }
+    }
 }
