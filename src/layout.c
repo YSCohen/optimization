@@ -1,73 +1,38 @@
 #include "cache_project.h"
 
-int tile_size_bytes(void) {
-    /* TODO */
-    return 0;
+int tile_size_bytes(void) { return 60; }
+
+int tile_type_offset(void) { return 0; }
+
+int tile_values_offset(void) { return 2; }
+
+int tile_deltas_offset(void) { return 26; }
+
+int tile_checksum_offset(void) { return 52; }
+
+int tile_dirty_offset(void) { return 56; }
+
+long tile_byte_offset(int row, int column, int columns)
+{
+    return ((row * columns) + column) * tile_size_bytes();
 }
 
-int tile_type_offset(void) {
-    /* TODO */
-    return 0;
+long value_byte_offset(int row, int column, int lane, int columns)
+{
+    return tile_byte_offset(row, column, columns) + tile_values_offset() + (lane * sizeof(short));
 }
 
-int tile_values_offset(void) {
-    /* TODO */
-    return 0;
+long delta_byte_offset(int row, int column, int lane, int columns)
+{
+    return tile_byte_offset(row, column, columns) + tile_deltas_offset() + (lane * sizeof(short));
 }
 
-int tile_deltas_offset(void) {
-    /* TODO */
-    return 0;
+long checksum_byte_offset(int row, int column, int columns)
+{
+    return tile_byte_offset(row, column, columns) + tile_checksum_offset();
 }
 
-int tile_checksum_offset(void) {
-    /* TODO */
-    return 0;
-}
-
-int tile_dirty_offset(void) {
-    /* TODO */
-    return 0;
-}
-
-long tile_byte_offset(int row, int column, int columns) {
-    /* TODO */
-    (void)row;
-    (void)column;
-    (void)columns;
-    return 0;
-}
-
-long value_byte_offset(int row, int column, int lane, int columns) {
-    /* TODO */
-    (void)row;
-    (void)column;
-    (void)lane;
-    (void)columns;
-    return 0;
-}
-
-long delta_byte_offset(int row, int column, int lane, int columns) {
-    /* TODO */
-    (void)row;
-    (void)column;
-    (void)lane;
-    (void)columns;
-    return 0;
-}
-
-long checksum_byte_offset(int row, int column, int columns) {
-    /* TODO */
-    (void)row;
-    (void)column;
-    (void)columns;
-    return 0;
-}
-
-long dirty_byte_offset(int row, int column, int columns) {
-    /* TODO */
-    (void)row;
-    (void)column;
-    (void)columns;
-    return 0;
+long dirty_byte_offset(int row, int column, int columns)
+{
+    return tile_byte_offset(row, column, columns) + tile_dirty_offset();
 }
