@@ -14,7 +14,7 @@ int tile_dirty_offset(void) { return 56; }
 
 long tile_byte_offset(int row, int column, int columns)
 {
-    return ((row * columns) + column) * tile_size_bytes();
+    return (((long)row * columns) + column) * tile_size_bytes();
 }
 
 long value_byte_offset(int row, int column, int lane, int columns)
