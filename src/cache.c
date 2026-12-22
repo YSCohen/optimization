@@ -38,7 +38,7 @@ int cache_find_line(const Cache* cache, int line_number)
 int choose_fifo(const Cache* cache)
 {
     int min_ts = cache->clock;
-    int oldest_row;
+    int oldest_row = 0;
     for (short i = 0; i < cache->capacity; i++) {
         if (cache->lines[i].inserted_at < min_ts) {
             min_ts = cache->lines[i].inserted_at;
@@ -51,7 +51,7 @@ int choose_fifo(const Cache* cache)
 int choose_lru(const Cache* cache)
 {
     int min_ts = cache->clock;
-    int stalest_row;
+    int stalest_row = 0;
     for (short i = 0; i < cache->capacity; i++) {
         if (cache->lines[i].last_used_at < min_ts) {
             min_ts = cache->lines[i].last_used_at;
