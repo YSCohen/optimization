@@ -36,7 +36,6 @@ CacheChoice choose_cache_configuration(void)
 {
     CacheChoice choice;
 
-    /* TODO: choose one supported replacement, write, and allocation policy. */
     choice.replacement_policy = REPLACEMENT_LRU;
     choice.write_policy = WRITE_BACK;
     choice.allocation_policy = WRITE_ALLOCATE;

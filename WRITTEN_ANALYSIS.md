@@ -70,11 +70,15 @@ The real C grid is layed out row-major. This means that the address jump from `m
 
 ## 8. Loop unrolling
 
-What loop-control work is performed once per four values in your unrolled checksum but once per value in a normal scalar loop?
+> What loop-control work is performed once per four values in your unrolled checksum but once per value in a normal scalar loop?
+
+Incrementing the counter, and checking against the ceiling
 
 ## 9. SIMD
 
-How many `short` lanes are processed by your 128-bit SSE2 operation? Why do the final four lanes need separate scalar handling?
+> How many `short` lanes are processed by your 128-bit SSE2 operation? Why do the final four lanes need separate scalar handling?
+
+The 128-bit SSE2 operation processes 8 lanes - 8 shorts are 128 bits. Doing the same operation on the final four lanes would also perform that operation on the first four slots in delta, which is supposed to remain untouched.
 
 ## 10. Final benchmark
 
@@ -85,11 +89,25 @@ make benchmark
 ```
 
 ```text
-PASTE RESULT HERE
+Naive median:     0.029974 seconds
+Optimized median: 0.003752 seconds
+Improvement:      87.5%
+PASS: performance target reached
 ```
 
-Explain which parts of the speedup come from better memory locality and which parts come from reducing instruction overhead or processing multiple values per instruction.
+> Explain which parts of the speedup come from better memory locality and which parts come from reducing instruction overhead or processing multiple values per instruction.
+
+Compared to `process_grid_naive`, my `process_grid_optimized` offers several improvements:
+- Better locality:
+    - Each `Tile` is processed only once (temporal)
+    - The loop takes advantage of row-major order to cache parts of consecutive `Tile`s together (spatial)
+    - For what it's worth, `tile->checksum` and `tile->dirty` are only written after the addition work, because they come later in the struct and may be in the next cache line
+- Reduced overhead:
+    - Using doing a SIMD additon on the first 8 values uses about half as many instructions as doing them one at a time
+    - Using an unrolled loop for summing the values eliminates $\frac{3}{4}$ of the `l` increments and checks against `TILE_LANES`
 
 ## 11. Inlining tradeoff
 
-Would inlining a tiny helper always improve the program? Explain the possible benefit and the possible instruction-cache/code-size cost discussed in lecture.
+> Would inlining a tiny helper always improve the program? Explain the possible benefit and the possible instruction-cache/code-size cost discussed in lecture.
+
+If it's small and not called so many times, it's worth inlining to save the time spent on jump and function prologue and epilogue stack-frame business. However, as the size of the function or the number of calls increase, inlining will increase the size of the binary by their product (minus one), which is not worth the speedup for large enough increase in binary size.
